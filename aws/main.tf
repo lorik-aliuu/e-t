@@ -9,7 +9,8 @@ provider "aws" {
 resource "aws_instance" "my_web_app" {
   ami = "ami-005e54dee72cc1d00"
 
-  instance_type = "m5.xlarge" # <<<<<<<<<< Try changing this to m5.xlarge to compare the costs
+  instance_type               = "m5.2xlarge" # <<<<<<<<<< Upsized from m5.xlarge
+  associate_public_ip_address = true
 
   tags = {
     Environment = "production"
@@ -18,7 +19,8 @@ resource "aws_instance" "my_web_app" {
   }
 
   root_block_device {
-    volume_size = 1000 # <<<<<<<<<< Try adding volume_type="gp3" to compare costs
+    volume_size = 2000 # <<<<<<<<<< Upsized from 1000
+    encrypted   = false
   }
 }
 
@@ -29,7 +31,7 @@ resource "aws_lambda_function" "my_hello_world" {
   function_name = "test"
   role          = "arn:aws:ec2:us-east-1:123123123123:instance/i-1231231231"
 
-  memory_size = 512
+  memory_size = 2048
   tags = {
     Environment = "Prod"
   }

@@ -26,18 +26,51 @@ resource "aws_s3_bucket" "screenshots_prod" {
   bucket = "my_screenshots_bucket_prod"
 }
 
+resource "aws_s3_bucket" "public_backups" {
+  bucket = "my_public_backups_bucket"
+  acl    = "public-read"
+}
+
+resource "aws_security_group" "open_admin" {
+  name        = "open-admin"
+  description = "Wide-open admin access for gate testing"
+
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    from_port   = 3389
+    to_port     = 3389
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
 resource "aws_db_instance" "my_db" {
-  identifier          = "mysql57-extended"
-  engine              = "mysql"
-  engine_version      = "8.4.0"
-  instance_class      = "c5.2xlarge"
-  allocated_storage   = 20
-  username            = "admin"
-  password            = "yourpassword"
-  db_name             = "exampledb"
-  publicly_accessible = false
-  skip_final_snapshot = true
-  deletion_protection = false
+  identifier                = "mysql57-extended"
+  engine                    = "mysql"
+  engine_version            = "8.4.0"
+  instance_class            = "db.r5.2xlarge"
+  allocated_storage         = 100
+  username                  = "admin"
+  password                  = "yourpassword"
+  db_name                   = "exampledb"
+  publicly_accessible       = true
+  storage_encrypted         = false
+  backup_retention_period   = 0
+  skip_final_snapshot       = true
+  deletion_protection       = false
 
   tags = {
     Name = "my-db"
@@ -53,11 +86,11 @@ module "eks" {
 
   node_groups = {
     default = {
-      desired_capacity = 100
-      max_capacity     = 300
+      desired_capacity = 150
+      max_capacity     = 400
       min_capacity     = 50
 
-      instance_types = ["c5.2xlarge"]
+      instance_types = ["c5.4xlarge"]
     }
   }
 }
@@ -66,8 +99,8 @@ resource "aws_ecs_task_definition" "my_task" {
   family                   = "my-task"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = "1024" # 1 vCPU
-  memory                   = "2048" # 2 GB
+  cpu                      = "2048" # 2 vCPU
+  memory                   = "4096" # 4 GB
   execution_role_arn       = "aws_iam_role.ecs_task_execution_role.arn"
 
   container_definitions = jsonencode([
